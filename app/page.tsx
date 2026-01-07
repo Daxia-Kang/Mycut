@@ -4,11 +4,14 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { UrlInput } from "@/components/url-input";
+import { AudioUpload } from "@/components/audio-upload";
 import { Card } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { extractVideoId } from "@/lib/utils";
 import { toast } from "sonner";
 import { AuthModal } from "@/components/auth-modal";
 import { useModePreference } from "@/lib/hooks/use-mode-preference";
+import { Video, Mic } from "lucide-react";
 
 export default function Home() {
   return (
@@ -24,6 +27,7 @@ function HomeContent() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [pendingVideoId, setPendingVideoId] = useState<string | null>(null);
   const [isFeelingLucky, setIsFeelingLucky] = useState(false);
+  const [activeTab, setActiveTab] = useState<"video" | "recording">("video");
   const authPromptHandled = useRef(false);
   const { mode, setMode } = useModePreference();
 
@@ -196,6 +200,13 @@ function HomeContent() {
     }
   }, [isFeelingLucky, router]);
 
+  const handleAudioUploadComplete = useCallback(
+    (data: { recordingId: string; title: string; audioUrl: string; duration: number }) => {
+      router.push(`/analyze/recording/${data.recordingId}`);
+    },
+    [router]
+  );
+
   return (
     <>
       <div className="flex min-h-screen items-center justify-center bg-white">
@@ -209,13 +220,36 @@ function HomeContent() {
             </p>
           </header>
           <div className="flex w-full flex-col items-center gap-9">
-            <UrlInput
-              onSubmit={handleSubmit}
-              mode={mode}
-              onModeChange={setMode}
-              onFeelingLucky={handleFeelingLucky}
-              isFeelingLucky={isFeelingLucky}
-            />
+            <Tabs
+              value={activeTab}
+              onValueChange={(v) => setActiveTab(v as "video" | "recording")}
+              className="w-full"
+            >
+              <TabsList className="mx-auto mb-4 grid w-[280px] grid-cols-2">
+                <TabsTrigger value="video" className="flex items-center gap-2">
+                  <Video className="h-4 w-4" />
+                  YouTube
+                </TabsTrigger>
+                <TabsTrigger value="recording" className="flex items-center gap-2">
+                  <Mic className="h-4 w-4" />
+                  Recording
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="video" className="flex justify-center">
+                <UrlInput
+                  onSubmit={handleSubmit}
+                  mode={mode}
+                  onModeChange={setMode}
+                  onFeelingLucky={handleFeelingLucky}
+                  isFeelingLucky={isFeelingLucky}
+                />
+              </TabsContent>
+
+              <TabsContent value="recording" className="flex justify-center">
+                <AudioUpload onUploadComplete={handleAudioUploadComplete} />
+              </TabsContent>
+            </Tabs>
 
             <Card className="relative flex w-[425px] max-w-full flex-col gap-2.5 overflow-hidden rounded-[22px] border border-[#f0f1f1] bg-white p-6 text-left shadow-[2px_11px_40.4px_rgba(0,0,0,0.06)]">
               <div className="relative z-10 flex flex-col gap-2.5">

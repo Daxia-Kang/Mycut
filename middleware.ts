@@ -85,11 +85,12 @@ export const config = {
     /*
      * Match all request paths except for the ones starting with:
      * - api/webhooks (webhook endpoints - must not modify request body)
+     * - api/transcribe-audio (large file uploads)
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
      * Feel free to modify this pattern to include more paths.
      */
-    '/((?!api/webhooks|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'
+    '/((?!api/webhooks|api/transcribe-audio|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'
   ]
 };

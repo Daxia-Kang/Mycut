@@ -1,6 +1,6 @@
 # LongCut
 
-LongCut turns long-form YouTube videos into a structured learning workspace. Paste a URL and the app generates highlight reels, timestamped AI answers, and a place to capture your own notes so you can absorb an hour-long video in minutes.
+LongCut turns long-form YouTube videos and audio recordings into a structured learning workspace. Paste a URL or upload an audio file, and the app generates highlight reels, timestamped AI answers, and a place to capture your own notes so you can absorb an hour-long video in minutes.
 
 ## Overview
 
@@ -8,6 +8,7 @@ The project is a Next.js 15 + React 19 application that wraps xAI’s Grok 4 Fas
 
 ## Feature Highlights
 
+- **Audio Recording Upload**: Upload MP3 audio files for AI-powered transcription using OpenAI Whisper, with automatic language detection.
 - AI highlight reels with Smart (quality) and Fast (speed) generation modes, Play All playback, and theme-based re-generation.
 - AI-powered quick preview, structured summary, suggested questions, and memorable quotes surfaced in parallel.
 - AI chat grounded in the transcript with structured JSON responses, timestamp citations, and fallbacks when the provider rate-limits.
@@ -29,8 +30,9 @@ The project is a Next.js 15 + React 19 application that wraps xAI’s Grok 4 Fas
 
 ## Application Pages
 
-- `/` – Landing page with branded URL input, mode selector, and auth modal triggers when rate limits are reached.
+- `/` – Landing page with branded URL input, mode selector, audio upload tab, and auth modal triggers when rate limits are reached.
 - `/analyze/[videoId]` – Primary workspace: YouTube player, highlight reels, theme selector, summary/chat/transcript/notes tabs, suggestions, and note-saving flows.
+- `/analyze/recording/[id]` – Recording workspace: Audio player, AI-generated topics, transcript viewer, and note-taking for uploaded audio files.
 - `/my-videos` – Auth-required library of previously analyzed videos with search, favorites, and quick resume.
 - `/all-notes` – Auth-required notebook that aggregates notes across videos with filtering, sorting, markdown rendering, and deletion.
 - `/settings` – Profile screen for updating name, password, viewing usage stats, and persisting preferred topic generation mode.
@@ -38,6 +40,7 @@ The project is a Next.js 15 + React 19 application that wraps xAI’s Grok 4 Fas
 ## API Surface
 
 - Video ingestion: `/api/video-info`, `/api/transcript`, `/api/check-video-cache`, `/api/video-analysis`, `/api/save-analysis`, `/api/update-video-analysis`, `/api/link-video`.
+- Audio recording: `/api/transcribe-audio` (OpenAI Whisper transcription), `/api/recording-analysis` (save/retrieve recording analysis).
 - AI generation: `/api/generate-topics`, `/api/generate-summary`, `/api/quick-preview`, `/api/suggested-questions`, `/api/top-quotes`.
 - Conversational tools: `/api/chat` (provider-agnostic chat with citations) and `/api/check-limit` for pre-flight rate checks.
 - User data: `/api/notes`, `/api/notes/all`, `/api/toggle-favorite`.
@@ -104,6 +107,7 @@ Create `.env.local` in the repo root:
 
 | Variable | Required | Description |
 | --- | --- | --- |
+| `OPENAI_API_KEY` | yes** | OpenAI API key for Whisper audio transcription |
 | `XAI_API_KEY` | yes* | xAI Grok API key (`grok-4-1-fast-non-reasoning` by default) |
 | `GEMINI_API_KEY` | optional* | Google Gemini API key (enable if `AI_PROVIDER=gemini`) |
 | `SUPADATA_API_KEY` | yes | Supadata transcript API key |
@@ -118,21 +122,35 @@ Create `.env.local` in the repo root:
 | `YOUTUBE_API_KEY` | optional | Enables additional metadata when available |
 | `UNLIMITED_VIDEO_USERS` | optional | Comma-separated emails or user IDs allowed to bypass daily limits |
 
-<sup>\*</sup> At least one provider key (`XAI_API_KEY` or `GEMINI_API_KEY`) must be present. Set `AI_PROVIDER` if you prefer Gemini; otherwise Grok is used.
+<sup>\*</sup> At least one AI provider key (`XAI_API_KEY` or `GEMINI_API_KEY`) must be present. Set `AI_PROVIDER` if you prefer Gemini; otherwise Grok is used.
+
+<sup>\*\*</sup> `OPENAI_API_KEY` is required only if you want to use the audio recording upload feature (Whisper transcription). File size limit is 25MB per OpenAI's API restrictions.
 
 > Generate a unique `CSRF_SALT` (e.g., `openssl rand -base64 32`). `UNLIMITED_VIDEO_USERS` entries are normalized to lowercase.
 
 ### 3. Supabase Setup
 
-1. Run SQL migrations in `supabase/migrations/` using the Supabase SQL editor or CLI.
+1. Run all SQL migrations in `supabase/migrations/` in order using the Supabase SQL editor or CLI:
+   ```bash
+   # Using Supabase CLI
+   supabase link --project-ref YOUR_PROJECT_REF
+   supabase db push
+   ```
+   Or manually copy and execute each `.sql` file in the Supabase SQL Editor.
+
 2. Ensure the following tables exist (structure documented in `CLAUDE.md`): `video_analyses`, `user_videos`, `user_notes`, `profiles`, and `rate_limits`.
-3. Add the Postgres function `upsert_video_analysis_with_user_link` that stores analyses and links them to a user in `user_videos` (the production project contains the reference implementation—export it or recreate it before local testing).
+3. The migration `20250107000000_add_recording_support.sql` adds support for audio recordings including:
+   - `source_type` column to distinguish YouTube videos from recordings
+   - `audio_url` column for storing audio file paths
+   - `language` column for detected language
+   - `upsert_recording_analysis_with_user_link` function
+   - Auto-creation of user profiles
 4. Enable email OTP/auth providers required by your login flow and configure redirect URLs to match `NEXT_PUBLIC_APP_URL`.
 
 ### 4. Run the App
 
 ```bash
-npm run dev        # starts Next.js with Turbopack on http://localhost:3000
+npm run dev        # starts Next.js on http://localhost:3000
 npm run lint       # optional: run lint checks (ESLint v9)
 ```
 

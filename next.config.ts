@@ -1,6 +1,14 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Allow larger file uploads
+  experimental: {
+    serverActions: {
+      bodySizeLimit: '30mb',
+    },
+  },
+  // Increase body parser limit for API routes
+  serverExternalPackages: ['openai'],
   eslint: {
     // Avoid ESLint patch incompatibility failures during CI/production builds
     ignoreDuringBuilds: true,

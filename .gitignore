@@ -26,6 +26,9 @@
 .mcp.json
 .claude/
 
+# uploaded files
+public/uploads/
+
 # supabase
 supabase/.temp/
 

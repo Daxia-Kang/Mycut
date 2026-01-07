@@ -169,3 +169,30 @@ export type TranslationRequestHandler = (
   scenario?: TranslationScenario,
   targetLanguage?: string
 ) => Promise<string>;
+
+// Source type for content (YouTube video or audio recording)
+export type ContentSourceType = 'youtube' | 'recording';
+
+// Recording info (similar to VideoInfo but for audio recordings)
+export interface RecordingInfo {
+  recordingId: string;
+  sourceType: 'recording';
+  title: string;
+  author?: string;
+  duration: number | null;
+  audioUrl: string;
+  language?: string;
+}
+
+// Unified content info that can represent either a video or recording
+export interface ContentInfo {
+  id: string;
+  sourceType: ContentSourceType;
+  title: string;
+  author?: string;
+  thumbnail?: string;
+  duration: number | null;
+  audioUrl?: string;
+  language?: string;
+  availableLanguages?: string[];
+}
